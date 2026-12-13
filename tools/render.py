@@ -580,8 +580,8 @@ def stats_card(F, pal, mobile=False):
         # and moves right only as far as the first column's width requires
         xs = [m, max(w / 2, m + widths[0] + 48)]
     y, mo, d = (int(v) for v in stats['updated'].split('-'))
-    when_cn = f'每 6 小时刷新 · 最近变动 {y} 年 {mo} 月 {d} 日'
-    when_en = f'Refreshed every six hours · last changed {d} {datetime.date(y, mo, d):%B} {y}'
+    when_cn = f'每小时刷新 · 最近变动 {y} 年 {mo} 月 {d} 日'
+    when_en = f'Refreshed hourly · last changed {d} {datetime.date(y, mo, d):%B} {y}'
     body = [
         screens(pal),
         f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="18" fill="{pal["paper"]}" stroke="{pal["edge"]}"/>',
