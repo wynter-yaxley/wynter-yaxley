@@ -564,11 +564,24 @@ def stats_card(F, pal, mobile=False):
         w, h, m, cols, row = 1000, 248, 72, 4, 0
         top, swatch, figure, cn_size, en_size = 94, (62, 54), 66, 15, 10.5
         when_at = [(w - m, 50, 'end'), (w - m, 70, 'end')]
-    col = (w - 2 * m) / cols
+    k = figure / 66
+
+    def extent(key, cn, en):
+        return max(swatch[0], 20 * k + width([(F['name'], f'{stats[key]:,}')], figure),
+                   width([(F['cn'], cn)], cn_size, 0.08), width([(F['label'], en)], en_size, 0.22))
+
+    # columns are as wide as what they hold, and the space left over is shared out evenly between them,
+    # so a four-digit count does not crowd its neighbour; the last column ends flush with the date above
+    widths = [max(extent(key, cn, en) for key, cn, en, tone in METRICS[c::cols]) for c in range(cols)]
+    gap = (w - 2 * m - sum(widths)) / (cols - 1)
+    xs = [m + sum(widths[:c]) + c * gap for c in range(cols)]
+    if mobile:
+        # two columns pushed apart look scattered on a phone: the second stays at the centre line,
+        # and moves right only as far as the first column's width requires
+        xs = [m, max(w / 2, m + widths[0] + 48)]
     y, mo, d = (int(v) for v in stats['updated'].split('-'))
     when_cn = f'每 6 小时刷新 · 最近变动 {y} 年 {mo} 月 {d} 日'
     when_en = f'Refreshed every six hours · last changed {d} {datetime.date(y, mo, d):%B} {y}'
-    k = figure / 66
     body = [
         screens(pal),
         f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="18" fill="{pal["paper"]}" stroke="{pal["edge"]}"/>',
@@ -579,7 +592,7 @@ def stats_card(F, pal, mobile=False):
     if mobile:
         body.append(f'<path d="M{m} 368h40" stroke="{pal["edge"]}" stroke-width="1.2"/>')
     for i, (key, cn, en, tone) in enumerate(METRICS):
-        x, y0 = m + i % cols * col, top + i // cols * row
+        x, y0 = xs[i % cols], top + i // cols * row
         body += [
             f'<g opacity="{pal.get("swatch", 1)}">'
             + printed(f'<rect x="{num(x)}" y="{y0}" width="{swatch[0]}" height="{swatch[1]}" fill="{{fill}}"/>',
