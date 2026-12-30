@@ -25,10 +25,10 @@
 
 <p align="center">
   <picture>
-    <source media="(max-width: 600px) and (prefers-color-scheme:dark)" srcset="assets/stats-mobile-dark.aa752171.svg">
-    <source media="(max-width: 600px)" srcset="assets/stats-mobile-light.c85e9b78.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.c3baef40.svg">
-    <img src="assets/stats-light.247240b7.svg" width="100%" alt="收获星标、拉取请求、近一年贡献与公开仓库数，每小时自动刷新。Stars, pull requests, contributions and public repositories, refreshed hourly.">
+    <source media="(max-width: 600px) and (prefers-color-scheme:dark)" srcset="assets/stats-mobile-dark.827737a3.svg">
+    <source media="(max-width: 600px)" srcset="assets/stats-mobile-light.d132f4ec.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.583399b4.svg">
+    <img src="assets/stats-light.e442dfa2.svg" width="100%" alt="收获星标、拉取请求、近一年贡献与公开仓库数，每小时自动刷新。Stars, pull requests, contributions and public repositories, refreshed hourly.">
   </picture>
 </p>
 
