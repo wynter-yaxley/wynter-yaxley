@@ -466,6 +466,64 @@ def art_glass(pal, x, y, k=1.0):
     ]
 
 
+def art_leaf(pal, x, y, k=1.0):
+    """Where the loom meets the mesh: one leaf, satin stitch above its vein and wireframe below."""
+    W, H = 150 * k, 112 * k
+    ox, oy, L, A, turn = x - .1 * W, y + 1.02 * H, 1.08 * W, .29 * H, math.radians(-33)
+
+    def at(t, side):
+        # t runs along the vein, side from -1 (upper edge) to 1 (lower edge)
+        u, v = t * L, side * A * max(0, math.sin(math.pi * max(t, 0) ** .85)) - .1 * A * math.sin(math.pi * t)
+        return ox + u * math.cos(turn) - v * math.sin(turn), oy + u * math.sin(turn) + v * math.cos(turn)
+
+    def seg(a, b):
+        return f'M{num(a[0])} {num(a[1])}L{num(b[0])} {num(b[1])}'
+
+    ts = [i / 40 for i in range(41)]
+    vein, upper, lower = ([at(t, side) for t in ts] for side in (0, -1, 1))
+    # stitches slant from the vein towards the tip, as satin stitch does on a leaf
+    n = 26
+    stitches = ''.join(seg(at(i / n, -.06), at(min(i / n + .09, .995), -.95)) for i in range(1, n - 1))
+    cols = [i / 8 for i in range(9)]
+    mesh, knots = '', []
+    for i, (a, b) in enumerate(zip(cols, cols[1:])):
+        for r0, r1 in ((0, .5), (.5, 1)):
+            mesh += seg(at(b, r0), at(b, r1)) if i < 7 else ''
+            mesh += seg(at(a, r0), at(b, r1)) if 0 < i < 7 else ''
+        mesh += seg(at(a, .5), at(b, .5))
+        if i < 7:
+            knots.append(at(b, .5))
+    tip = at(1, 0)
+    # the thread leaves the tip, loops once and is drawn through a needle outside the window
+    def q(a, b):
+        return f'{num(x + a * W)} {num(y + b * H)}'
+
+    thread = (f'M{num(tip[0])} {num(tip[1])}C{q(.98, .2)} {q(1.02, .5)} {q(.93, .52)}'
+              f'C{q(.85, .54)} {q(.86, .36)} {q(.95, .38)}C{q(1.03, .4)} {q(1.02, .52)} {q(1.1, .53)}')
+    ex, ey, px, py = x + 1.085 * W, y + .47 * H, x + 1.2 * W, y + .92 * H
+    dx, dy = (px - ex) / math.dist((ex, ey), (px, py)), (py - ey) / math.dist((ex, ey), (px, py))
+    b = 2.6 * k ** .5
+    # widest near the eye, then a long taper to the point
+    sx, sy = ex + dx * .14 * H, ey + dy * .14 * H
+    needle = (f'M{num(ex)} {num(ey)}Q{num(ex - dy * b * 1.5)} {num(ey + dx * b * 1.5)} {num(sx - dy * b)} {num(sy + dx * b)}'
+              f'L{num(px)} {num(py)}L{num(sx + dy * b)} {num(sy - dx * b)}'
+              f'Q{num(ex + dy * b * 1.5)} {num(ey - dx * b * 1.5)} {num(ex)} {num(ey)}Z')
+    fine = 1.1 + .25 * (k - 1)
+    return [
+        printed(f'<rect x="{num(x)}" y="{num(y)}" width="{num(W)}" height="{num(H)}" fill="{{fill}}"/>', pal, 'sky'),
+        f'<path d="M{points(vein + lower[::-1])}Z" fill="{pal["paper"]}"/>',
+        f'<path d="M{points(vein + upper[::-1])}Z" fill="{pal["clay_soft"]}"/>',
+        stroke(stitches, pal, 1.5, 'clay' if pal is LIGHT else 'paper'),
+        stroke(mesh, pal, fine, 'slate'),
+        *[f'<circle cx="{num(a)}" cy="{num(b)}" r="{num(1.7 * k ** .5)}" fill="{pal["ink"]}"/>' for a, b in knots],
+        stroke(f'M{points(upper + lower[::-1])}Z', pal),
+        stroke('M' + points([at(-.09, 0)] + vein), pal),
+        f'<path d="{needle}" fill="{pal["ink"]}"/>',
+        stroke(seg((ex + dx * .05 * H, ey + dy * .05 * H), (ex + dx * .12 * H, ey + dy * .12 * H)), pal, 1.5, 'paper'),
+        stroke(thread, pal, 1.6, 'clay'),
+    ]
+
+
 def card(F, pal, art, number, repo, cn, en, lang, tags, desc, shift=0, mobile=False, wide=False):
     """cn and en may hold a line break, which only the phone layout keeps."""
     if mobile:
@@ -526,7 +584,7 @@ def card_atrium(F, pal, mobile=False):
 
 
 def card_bridge(F, pal, mobile=False):
-    return card(F, pal, art_bridge, '02', 'agent-control-bridge',
+    return card(F, pal, art_bridge, '03', 'agent-control-bridge',
                 '让 AI Agent 借 MCP 与桌面版 \nChatGPT、Codex 对话。',
                 'Lets AI agents talk to ChatGPT and Codex \non the desktop.',
                 'TypeScript', 'MCP · Windows',
@@ -535,12 +593,22 @@ def card_bridge(F, pal, mobile=False):
 
 
 def card_lecture(F, pal, mobile=False):
-    return card(F, pal, art_calendar, '03', 'seu-lecture-cli',
+    return card(F, pal, art_calendar, '04', 'seu-lecture-cli',
                 '东南大学讲座预约小工具，\n会先对一对你的课表。',
                 'An unofficial SEU lecture helper \nthat checks your timetable.',
                 'Python', 'CLI · 非官方',
                 '东南大学讲座预约小工具（非官方），会先对一对你的课表。An unofficial SEU lecture helper that checks your timetable.',
                 shift=1, mobile=mobile)
+
+
+def card_loomesh(F, pal, mobile=False):
+    return card(F, pal, art_leaf if mobile else functools.partial(art_leaf, k=1.5), '02', 'loomesh',
+                '为苏绣与织物做数字存档：\n让三维扫描与照片对齐，还原成全彩模型。',
+                'Digitizes Suzhou embroidery and other textiles: \n3D scans and photos, aligned in full color.',
+                'Python', 'Blender · GLB',
+                '为苏绣与织物做数字存档：让三维扫描与照片对齐，还原成全彩模型。'
+                'Digitizes Suzhou embroidery and other textiles: 3D scans and photos, aligned in full color.',
+                mobile=mobile, wide=not mobile)
 
 
 # ---------------------------------------------------------------- stats
@@ -640,7 +708,8 @@ def main():
     ebi = Font(args.fonts / 'EBGaramond-Italic.ttf')
     F = dict(cn=sans.at(400), en=sans.at(400), label=sans.at(500), title=sans.at(600),
              name=eb.at(500), name_it=ebi.at(500), en_it=ebi.at(400))
-    pages = dict(header=header, card_atrium=card_atrium, card_bridge=card_bridge, card_lecture=card_lecture, stats=stats_card,
+    pages = dict(header=header, card_atrium=card_atrium, card_bridge=card_bridge, card_lecture=card_lecture,
+                 card_loomesh=card_loomesh, stats=stats_card,
                  toolbox=toolbox)
     # README swaps these in below 600px: a phone shows a 1000-wide drawing at a third of its size
     pages.update({f'{name}_mobile': functools.partial(draw, mobile=True)
